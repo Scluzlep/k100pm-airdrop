@@ -2,10 +2,10 @@
 
 面向 **REDMI K100 Pro Max（代号 `songyuan` / `M098FE`）** 的 Android 17 / HyperOS 4 原生小米互传 AirDrop（Wi-Fi Type-9 / XOS）KernelSU 模块适配与辅助兼容性工程。
 
-> **当前状态（请先阅读）**
-> - 自 **v3.2** 起默认开启 **`coldfw_enabled=1`、`on_demand=1`、`boot_mode=daily`**：刷入并**重启一次手机**后，开机自动就绪原生 AirDrop——**平时不用 AirDrop 时完全走原厂 Wi-Fi 7 满速上网**，打开系统分享「与 Apple 设备互传」时自动切入 Type-9 硬件直通，退出 20 秒自动恢复 Wi-Fi 7 并回连热点（无需手动开关）。
-> - 已完成 `songyuan`（`OS4.0.8.0.XGNCNXM` / SDK 37 / 内核 `6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k`）离线 ABI/KMI/KCFI 核对、SELinux 策略补齐、实机只读排查，以及 GitHub Actions 自动打包与签名流水线。
-> - **首次安装提示**：安装模块后必须**重启一次**，芯片才会通过 `post-fs-data.sh` 冷启动加载 `c1-00044` 固件（否则 `ctl.sh` 会提示当前固件仍为原厂 `121647.68.168475.4`）。阶段 3 实际切入 Type-9 与 iPhone 双向传输仍建议在有线 USB ADB 护航下首测验收。
+> **当前状态（实机已验证）**
+> - **v3.2** 已在 `songyuan`（`OS4.0.8.0.XGNCNXM` / Android 17 / SDK 37 / 内核 `6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k`）实机验证通过。
+> - 默认开启 **`coldfw_enabled=1`、`on_demand=1`、`boot_mode=daily`**：刷入并**重启一次手机**后开箱即用——**平时不用 AirDrop 时完全走原厂 Wi-Fi 7 满速上网**，打开系统分享「与 Apple 设备互传」时自动切入 Type-9 硬件直通，退出 20 秒自动恢复 Wi-Fi 7 并回连热点，全程无需手动开关。
+> - **首次安装提示**：安装模块后必须**重启一次**，芯片才会通过 `post-fs-data.sh` 冷启动加载 `c1-00044` 固件（否则 `ctl.sh` 会提示当前固件仍为原厂 `121647.68.168475.4`）。
 
 ---
 
@@ -42,7 +42,7 @@
 
 ## 安装与日常使用（v3.2 开机默认按需就绪）
 
-> **安全警示**：**首次实测切换 Type-9 建议连接有线 USB ADB**（切入单射频独占模式时日常 Wi-Fi 会暂时断开，无线 ADB 会掉线）。
+> **关于单射频独占说明**：当前社区 Type-9 移植驱动采用独占模式（`pt_exclusive=1`），未实现高通闭源 DBS（2.4G + 5G）并发调度，因此**进入互传期间路由器 Wi-Fi（包括 2.4G 与 5G）会暂时断开**（移动数据不受影响，无线 ADB 也会掉线；调试请用有线 USB ADB）。退出互传页面后默认 **20 秒**自动卸载 Type-9 并回连日常 Wi-Fi 7（可在模块 WebUI 中改为 `10 秒`）。
 
 1. **刷入并重启一次（自动启用按需 AirDrop，不影响日常 Wi-Fi 7）**
    在 KernelSU / SukiSU 管理器刷入 `HyperOS_AirDrop_songyuan_PT-*.zip` 并**重启一次手机**：
@@ -102,8 +102,8 @@ python3 app/build.py --out dist/SongyuanMdnsCompat-debug.apk
    - `SIGNING_KEY_PASSWORD`
    - `SIGNING_KEY_ALIAS`
 2. 触发构建与发版：
-   - 推送带 `v*` 标签（如 `git tag v3.1.0 && git push origin v3.1.0`），或在 GitHub **Actions** 页面手动运行工作流并勾选 `publish_release=true`；
-   - 工作流会自动运行单元测试、打包 KernelSU 模块 ZIP、编译 `SongyuanMdnsCompat` APK、使用上述 Secrets 执行 `apksigner` 签名与证书验证、生成 `SHA256SUMS.txt` 并创建 GitHub Release。
+   - 推送带 `v*` 标签（如 `git tag v3.2.0 && git push origin v3.2.0`），或在 GitHub **Actions** 页面手动运行工作流并勾选 `publish_release=true`；
+   - 工作流会自动运行单元测试、打包 KernelSU 模块 ZIP、编译 `SongyuanMdnsCompat` APK、使用上述 Secrets 执行 `apksigner` 签名与证书验证、生成 `SHA256SUMS.txt` 并直接发布**正式版** GitHub Release（不再标记为 pre-release）。
    - 务必离线备份本地 `/root/android-signing/` 下的 `.p12` 与密码文件，避免后续更新签名不一致无法覆盖安装。
 
 ---
