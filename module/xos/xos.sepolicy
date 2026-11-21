@@ -1,0 +1,30 @@
+type domesticxoscomm_service service_manager_type
+allow ksu domesticxoscomm_service service_manager { add find }
+allow servicemanager ksu binder { call transfer }
+allow ksu servicemanager binder { call transfer }
+allow platform_app_36 domesticxoscomm_service service_manager find
+allow platform_app_36 ksu binder { call transfer }
+allow ksu platform_app_36 binder { call transfer }
+allow platform_app_36 ksu fd use
+allow ksu platform_app_36 fd use
+allow platform_app domesticxoscomm_service service_manager find
+allow platform_app ksu binder { call transfer }
+allow ksu platform_app binder { call transfer }
+allow platform_app ksu fd use
+allow ksu platform_app fd use
+allow priv_app_36 domesticxoscomm_service service_manager find
+allow priv_app_36 ksu binder { call transfer }
+allow ksu priv_app_36 binder { call transfer }
+allow priv_app domesticxoscomm_service service_manager find
+allow priv_app ksu binder { call transfer }
+allow ksu priv_app binder { call transfer }
+allow priv_app ksu fd use
+allow ksu priv_app fd use
+allow system_app domesticxoscomm_service service_manager find
+allow system_app ksu binder { call transfer }
+allow ksu system_app binder { call transfer }
+allow system_server proc_net file { read write getattr setattr open }
+allow kernel system_data_root_file dir { search getattr }
+allow kernel adb_data_file dir { search getattr open read }
+allow kernel adb_data_file file { open read getattr }
+allow kernel system_file dir { search getattr open read }

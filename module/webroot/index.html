@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="/internal/insets.css" />
+  <title>HyperOS AirDrop 控制台</title>
+  <style>
+    :root {
+      --bg:#f4f6f9; --card:#ffffff; --fg:#111827; --sub:#4b5563; --muted:#6b7280;
+      --pri:#2563eb; --pri-bg:rgba(37,99,235,.10);
+      --ok:#059669; --ok-bg:rgba(5,150,105,.12);
+      --warn:#d97706; --warn-bg:rgba(217,119,6,.12);
+      --err:#dc2626; --err-bg:rgba(220,38,38,.12);
+      --bd:#e5e7eb; --code-bg:#f3f4f6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:#0d1017; --card:#171b24; --fg:#f3f4f6; --sub:#d1d5db; --muted:#9ca3af;
+        --pri:#3b82f6; --pri-bg:rgba(59,130,246,.16);
+        --ok:#10b981; --ok-bg:rgba(16,185,129,.18);
+        --warn:#f59e0b; --warn-bg:rgba(245,158,11,.18);
+        --err:#ef4444; --err-bg:rgba(239,68,68,.18);
+        --bd:#282e3d; --code-bg:#0f131a;
+      }
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body {
+      margin:0;
+      padding:calc(16px + var(--window-inset-top, 0px)) 16px calc(28px + var(--window-inset-bottom, 0px));
+      background:var(--bg); color:var(--fg);
+      font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    }
+    .hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; }
+    h1 { font-size:18px; margin:0; font-weight:700; }
+    .ver { font-size:11px; color:var(--muted); padding:2px 8px; border:1px solid var(--bd); border-radius:99px; }
+    .card {
+      background:var(--card); border:1px solid var(--bd);
+      border-radius:14px; padding:14px; margin-bottom:12px;
+    }
+    .sec-title { font-weight:600; font-size:14px; margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .status-row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .badge {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:4px 11px; border-radius:99px; font-size:12.5px; font-weight:700;
+    }
+    .b-daily { background:var(--pri-bg); color:var(--pri); border:1px solid rgba(59,130,246,.3); }
+    .b-airdrop { background:var(--ok-bg); color:var(--ok); border:1px solid rgba(16,185,129,.35); }
+    .b-busy { background:var(--warn-bg); color:var(--warn); border:1px solid rgba(245,158,11,.35); }
+
+    .banner {
+      margin-top:10px; padding:10px 12px; border-radius:10px;
+      font-size:12.5px; line-height:1.55; border:1px solid transparent;
+    }
+    .bn-info { background:var(--pri-bg); color:var(--fg); border-color:rgba(59,130,246,.28); }
+    .bn-ok { background:var(--ok-bg); color:var(--fg); border-color:rgba(16,185,129,.32); }
+    .bn-warn { background:var(--warn-bg); color:var(--fg); border-color:rgba(245,158,11,.35); }
+    .bn-err { background:var(--err-bg); color:var(--fg); border-color:rgba(239,68,68,.35); }
+    .hidden { display:none !important; }
+
+    .prog-wrap { margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--warn-bg); border:1px solid rgba(245,158,11,.35); }
+    .prog-head { display:flex; justify-content:space-between; font-size:12.5px; font-weight:600; color:var(--warn); margin-bottom:6px; gap:8px; }
+    .prog-bar-bg { width:100%; height:7px; background:rgba(128,128,128,.2); border-radius:99px; overflow:hidden; }
+    .prog-bar-fill { height:100%; width:15%; background:var(--warn); border-radius:99px; transition:width .25s ease; }
+
+    .kv-grid { margin-top:10px; display:grid; gap:5px; }
+    .kv { font-size:12px; color:var(--sub); word-break:break-all; }
+    .kv b { color:var(--fg); font-weight:600; }
+    .sub-label { font-size:12px; color:var(--sub); font-weight:600; margin-top:10px; }
+
+    .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .btns-3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:8px; }
+    .btns-4 { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:8px; }
+    button {
+      border:1.5px solid transparent; border-radius:10px; padding:12px 10px;
+      font-size:13.5px; font-weight:600; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      transition:transform .1s ease, opacity .15s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+    }
+    button:active:not(:disabled) { transform:scale(0.96); opacity:0.88; }
+    button:disabled { opacity:0.52; cursor:not-allowed; }
+
+    .btn-pri { background:var(--ok); color:#fff; box-shadow:0 2px 6px rgba(16,185,129,.22); }
+    .btn-sec { background:var(--pri); color:#fff; box-shadow:0 2px 6px rgba(37,99,235,.22); }
+    .btn-cur-ok { background:var(--ok-bg); color:var(--ok); border-color:var(--ok); box-shadow:none; }
+    .btn-cur-pri { background:var(--pri-bg); color:var(--pri); border-color:var(--pri); box-shadow:none; }
+    .btn-opt { background:transparent; border:1.5px solid var(--bd); color:var(--sub); padding:9px 6px; font-size:12.5px; }
+    .btn-opt.active { background:var(--pri-bg); border-color:var(--pri); color:var(--pri); font-weight:700; }
+    .btn-opt.active-ok { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); font-weight:700; }
+    .btn-opt.active-warn { background:var(--warn-bg); border-color:var(--warn); color:var(--warn); font-weight:700; }
+    .btn-ghost { background:transparent; border:1px solid var(--bd); color:var(--fg); width:100%; margin-top:8px; padding:9px; font-size:13px; }
+
+    .spin {
+      width:14px; height:14px; border:2px solid currentColor;
+      border-right-color:transparent; border-radius:50%;
+      display:inline-block; animation:sp .65s linear infinite; flex-shrink:0;
+    }
+    @keyframes sp { to { transform:rotate(360deg); } }
+
+    pre {
+      background:var(--code-bg); padding:10px; border-radius:8px;
+      font-size:11.5px; line-height:1.45; white-space:pre-wrap; word-break:break-all;
+      margin:8px 0 0; max-height:210px; overflow-y:auto; border:1px solid var(--bd);
+    }
+
+    .toast-pop {
+      position:fixed; left:50%; bottom:calc(22px + var(--window-inset-bottom, 0px));
+      transform:translateX(-50%) translateY(20px);
+      background:rgba(17,24,39,.92); color:#fff; padding:9px 16px; border-radius:99px;
+      font-size:13px; font-weight:600; box-shadow:0 6px 20px rgba(0,0,0,.28);
+      opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
+      z-index:999; max-width:90vw; text-align:center;
+    }
+    .toast-pop.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <h1>HyperOS AirDrop 控制台</h1>
+    <span class="ver">v2.0 · 原生 234M</span>
+  </div>
+
+  <div class="card">
+    <div class="status-row">
+      <span style="font-weight:600;">当前模式：</span>
+      <span id="modeBadge" class="badge b-daily">读取中...</span>
+    </div>
+
+    <div id="feedbackBanner" class="banner hidden"></div>
+
+    <div id="progressBox" class="prog-wrap hidden">
+      <div class="prog-head">
+        <span id="progStep">正在执行操作...</span>
+        <span id="progTimer">0.0s</span>
+      </div>
+      <div class="prog-bar-bg"><div id="progFill" class="prog-bar-fill"></div></div>
+    </div>
+
+    <div id="modeNotice" class="banner bn-info" style="margin-top:10px;">
+      正在同步内核与无线状态...
+    </div>
+
+    <div class="kv-grid">
+      <div class="kv" id="wifiInfo"><b>无线状态：</b>-</div>
+      <div class="kv" id="entryInfo"><b>分享入口：</b>-</div>
+      <div class="kv" id="xosInfo"><b>后台服务：</b>XOS - | xos0 - | TBF 整形 -</div>
+      <div class="kv" id="txInfo"><b>驱动状态：</b>-</div>
+      <div class="kv" id="hookInfo"><b>最近事件：</b>-</div>
+    </div>
+
+    <div class="btns" style="margin-top:12px;">
+      <button id="btnAirdrop" class="btn-pri" onclick="runCtl('airdrop-on')">手动开启 AirDrop</button>
+      <button id="btnWifi" class="btn-sec" onclick="runCtl('wifi-restore')">恢复日常 Wi-Fi 7</button>
+    </div>
+    <button id="btnRefresh" class="btn-ghost" onclick="manualRefresh()">刷新实时状态</button>
+  </div>
+
+  <div class="card">
+    <div class="sec-title">
+      <span>按需自动射频抢占（进退分享页联动）</span>
+      <span id="onDemandBadge" style="font-size:12px;color:var(--ok);font-weight:600;">读取中...</span>
+    </div>
+    <div class="kv" style="margin-top:0;">
+      日常保持原厂 Wi-Fi 7 满速上网并点亮「与 Apple 设备互传」按钮；进入互传页面时自动独占 149 信道，退出页面后经防抖延迟自动恢复日常 Wi-Fi 并重连已保存热点。
+    </div>
+    <div class="btns">
+      <button id="od1" class="btn-opt" onclick="setOnDemand(1)">按需自动抢占 (推荐)</button>
+      <button id="od0" class="btn-opt" onclick="setOnDemand(0)">纯手动切换</button>
+    </div>
+    <div class="sub-label">退出互传页面后自动恢复 Wi-Fi 延迟（防连发频繁断网）：</div>
+    <div class="btns-4">
+      <button id="db10" class="btn-opt" onclick="setDebounce(10)">10 秒</button>
+      <button id="db20" class="btn-opt" onclick="setDebounce(20)">20 秒</button>
+      <button id="db30" class="btn-opt" onclick="setDebounce(30)">30 秒</button>
+      <button id="db60" class="btn-opt" onclick="setDebounce(60)">60 秒</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title">
+      <span>空口物理速率档位（原生 type-9 硬件环）</span>
+      <span id="speedBadge" style="font-size:12px;color:var(--ok);font-weight:600;">读取中...</span>
+    </div>
+    <div class="kv" style="margin-top:0;">
+      默认采用小米 18PM 官方原配 VHT80 2x2 MIMO MCS3（234 Mbps 硬件 DMA 直通，无 TBF 限速），支持运行期免重装即时切换物理层速率。
+    </div>
+    <div class="btns-4">
+      <button id="sp_safe" class="btn-opt" onclick="setSpeed('safe')">稳妥 12M</button>
+      <button id="sp_balanced" class="btn-opt" onclick="setSpeed('balanced')">单流 117M</button>
+      <button id="sp_ultra" class="btn-opt" onclick="setSpeed('ultra')">原配 234M (推荐)</button>
+      <button id="sp_turbo" class="btn-opt" onclick="setSpeed('turbo')">超频 468M</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title">
+      <span>手动模式空闲兜底恢复</span>
+      <span id="autoOffCountdown" style="font-size:12px;color:var(--ok);font-weight:600;"></span>
+    </div>
+    <div class="kv" style="margin-top:0;">手动开启 AirDrop 后若长时间无活跃互传（xos0 空闲），到时自动兜底切回原厂 Wi-Fi 7。</div>
+    <div class="btns-4">
+      <button id="ao0" class="btn-opt" onclick="setAutoOff(0)">不限时</button>
+      <button id="ao5" class="btn-opt" onclick="setAutoOff(5)">5 分钟</button>
+      <button id="ao10" class="btn-opt" onclick="setAutoOff(10)">10 分钟</button>
+      <button id="ao20" class="btn-opt" onclick="setAutoOff(20)">20 分钟</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title"><span>开机默认策略</span></div>
+    <div class="kv" id="bootInfo" style="margin-top:0;">当前设置：读取中...</div>
+    <div id="bootWarn" class="banner bn-warn hidden">
+      ⚠️ 当前设为「开机直进 AirDrop」：手机重启后将进入 AWDL 独占信道，无法搜索连接路由器 Wi-Fi。日常使用建议点下方左侧按钮改回「开机保持日常 Wi-Fi 7」。
+    </div>
+    <div class="btns">
+      <button id="bootDaily" class="btn-opt" onclick="setBoot('daily')">开机保持日常 Wi-Fi 7 (推荐)</button>
+      <button id="bootAirdrop" class="btn-opt" onclick="setBoot('airdrop')">开机直进 AirDrop</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="sec-title">
+      <span>实时执行日志</span>
+      <span id="logTime" style="font-size:11px;color:var(--muted);font-weight:400;">就绪</span>
+    </div>
+    <pre id="logBox">点击上方按钮可实时查看驱动切换与校验输出。</pre>
+  </div>
+
+  <div id="toastPop" class="toast-pop"></div>
+
+  <script>
+    const CTL_PATH = '/data/adb/modules/hyperos_airdrop_pt/ctl.sh';
+    const CTL = '/system/bin/sh ' + CTL_PATH;
+    let isBusy = false;
+    let toastTimer = null;
+    let curState = {
+      mode: 'daily', boot_mode: 'daily', on_demand: 1,
+      exit_debounce_sec: 20, exit_debounce_remain: 0, auto_off_min: 0
+    };
+
+    const ALL_BTNS = [
+      'btnAirdrop', 'btnWifi', 'btnRefresh',
+      'od1', 'od0', 'db10', 'db20', 'db30', 'db60',
+      'sp_safe', 'sp_balanced', 'sp_turbo', 'sp_ultra',
+      'ao0', 'ao5', 'ao10', 'ao20', 'bootDaily', 'bootAirdrop'
+    ];
+
+    function nowStr() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8);
+    }
+
+    function haptic() {
+      try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {}
+    }
+
+    function showToast(msg) {
+      try { if (typeof ksu !== 'undefined' && typeof ksu.toast === 'function') ksu.toast(msg); } catch (_) {}
+      const el = document.getElementById('toastPop');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function showFeedback(tone, msg) {
+      const fb = document.getElementById('feedbackBanner');
+      fb.className = 'banner bn-' + tone;
+      fb.textContent = msg;
+    }
+
+    function setButtonsDisabled(disabled) {
+      isBusy = disabled;
+      ALL_BTNS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+    }
+
+    function execCmd(cmd, timeout = 35000) {
+      return new Promise((resolve) => {
+        const id = 'cb_' + Math.random().toString(36).slice(2);
+        let done = false;
+        const t = setTimeout(() => {
+          if (!done) { done = true; delete window[id]; resolve({ errno: -1, stdout: '', stderr: '命令等待超时' }); }
+        }, timeout);
+        window[id] = (errno, stdout, stderr) => {
+          if (done) return;
+          done = true; clearTimeout(t); delete window[id];
+          resolve({ errno, stdout: stdout || '', stderr: stderr || '' });
+        };
+        try {
+          ksu.exec(cmd, '{}', id);
+        } catch (e) {
+          done = true; clearTimeout(t); delete window[id];
+          resolve({ errno: -1, stdout: '', stderr: String(e) });
+        }
+      });
+    }
+
+    function streamCtl(act, onLine, timeout = 48000) {
+      return new Promise((resolve) => {
+        if (typeof ksu === 'undefined' || typeof ksu.spawn !== 'function') {
+          execCmd(CTL + ' ' + act, timeout).then((r) => {
+            if (r.stdout) r.stdout.split('\n').forEach((l) => l && onLine(l));
+            resolve(r);
+          });
+          return;
+        }
+        const id = 'sp_' + Math.random().toString(36).slice(2);
+        let done = false;
+        let outBuf = '';
+        let errBuf = '';
+        const finish = (errno) => {
+          if (done) return;
+          done = true; clearTimeout(t); delete window[id];
+          resolve({ errno, stdout: outBuf, stderr: errBuf });
+        };
+        const t = setTimeout(() => { errBuf += '\n命令执行超时'; finish(-1); }, timeout);
+        window[id] = {
+          stdout: {
+            emit(ev, data) {
+              if (ev === 'data' && data != null) {
+                const s = String(data);
+                outBuf += s + (s.endsWith('\n') ? '' : '\n');
+                s.split('\n').forEach((line) => { if (line.trim()) onLine(line.trim()); });
+              }
+            }
+          },
+          stderr: {
+            emit(ev, data) {
+              if (ev === 'data' && data != null) {
+                const s = String(data);
+                errBuf += s + (s.endsWith('\n') ? '' : '\n');
+                s.split('\n').forEach((line) => { if (line.trim()) onLine(line.trim()); });
+              }
+            }
+          },
+          emit(ev, arg) {
+            if (ev === 'exit') finish(typeof arg === 'number' ? arg : 0);
+            else if (ev === 'error') { errBuf += String(arg || 'spawn error'); finish(-1); }
+          }
+        };
+        try {
+          ksu.spawn('/system/bin/sh', JSON.stringify([CTL_PATH, act]), '{}', id);
+        } catch (e) {
+          clearTimeout(t); delete window[id];
+          execCmd(CTL + ' ' + act, timeout).then(resolve);
+        }
+      });
+    }
+
+    function renderState(s) {
+      curState = s;
+      const b = document.getElementById('modeBadge');
+      const notice = document.getElementById('modeNotice');
+      const btnAir = document.getElementById('btnAirdrop');
+      const btnWifi = document.getElementById('btnWifi');
+      const onDem = Number(s.on_demand !== undefined ? s.on_demand : 1) === 1;
+      const debSec = Number(s.exit_debounce_sec || 20);
+      const debRem = Number(s.exit_debounce_remain || 0);
+      const entryReady = Number(s.entry_ready || 0) === 1;
+
+      if (s.mode === 'airdrop') {
+        if (debRem > 0) {
+          b.textContent = '🟡 退页冷却中 (' + debRem + 's 后回切)';
+          b.className = 'badge b-busy';
+        } else {
+          b.textContent = '🟢 AirDrop 互传独占中';
+          b.className = 'badge b-airdrop';
+        }
+        notice.className = 'banner bn-warn';
+        notice.innerHTML =
+          '<b>📡 射频独占提示（5G Wi-Fi 已暂时断开，属正常现象）</b><br/>' +
+          '当前单射频已锁定 Apple AWDL 149 信道，系统 Wi-Fi 开关仅作小米互传门禁保活。<br/>' +
+          (onDem
+            ? ('• <b>自动恢复</b>：退出「与 Apple 设备互传」页面后，空闲 <b>' + debSec + ' 秒</b>即自动切回原厂 Wi-Fi 7 并重连路由器<br/>')
+            : '') +
+          '• <b>立即恢复</b>：也可随时点下方蓝色<b>「切回日常 Wi-Fi 7」</b>立即恢复上网。';
+        btnAir.textContent = '✓ 当前：AirDrop 开启中';
+        btnAir.className = 'btn-cur-ok';
+        btnWifi.textContent = '切回日常 Wi-Fi 7';
+        btnWifi.className = 'btn-sec';
+      } else {
+        b.textContent = onDem ? '🔵 日常 Wi-Fi 7 · 按需待命' : '🔵 日常原厂 Wi-Fi 7';
+        b.className = 'badge b-daily';
+        notice.className = onDem ? 'banner bn-ok' : 'banner bn-info';
+        if (onDem) {
+          notice.innerHTML =
+            '<b>✨ 按需自动射频抢占已就绪</b><br/>' +
+            '当前运行原厂 Wi-Fi 7 驱动高速上网，分享面板<b>「与 Apple 设备互传」按钮保持常驻点亮</b>。<br/>' +
+            '• 去相册/文件点分享进入<b>「与 Apple 设备互传」</b>时自动切换单射频独占（首次约 6 秒）<br/>' +
+            '• 退出互传页面 <b>' + debSec + ' 秒</b>后自动恢复日常 Wi-Fi 并重连附近已保存热点。';
+        } else {
+          notice.innerHTML =
+            '当前运行原厂 Wi-Fi 7 驱动（纯手动模式）。<br/>' +
+            '需要与 Mac / iPhone 隔空投送时，点击下方绿色<b>「手动开启 AirDrop」</b>（约 6~8 秒免重启切入）。';
+        }
+        btnAir.textContent = '手动开启 AirDrop';
+        btnAir.className = 'btn-pri';
+        btnWifi.textContent = '✓ 当前：日常 Wi-Fi 7';
+        btnWifi.className = 'btn-cur-pri';
+      }
+
+      document.getElementById('wifiInfo').innerHTML = '<b>无线状态：</b>' + escapeHtml(s.wifi || '-');
+      document.getElementById('entryInfo').innerHTML =
+        '<b>分享入口：</b>' +
+        (entryReady ? '🟢 已点亮（wonder_enable=1 · XOS 在线）' : '⚪ 未挂载（开启按需抢占后自动点亮）');
+      document.getElementById('xosInfo').innerHTML =
+        '<b>后台服务：</b>XOS ' + (s.xos_svc || '-') +
+        ' | xos0 ' + (s.xos0 || '-') +
+        ' | 队列优化 ' + (s.qdisc_watch || '-');
+      document.getElementById('txInfo').innerHTML = '<b>驱动状态：</b>' + escapeHtml(s.pt_tx_dump || '-');
+      document.getElementById('hookInfo').innerHTML =
+        '<b>最近事件：</b>' + escapeHtml(s.last_hook || '暂无进退页触发记录');
+
+      // On-demand controls
+      const od1 = document.getElementById('od1');
+      const od0 = document.getElementById('od0');
+      od1.textContent = (onDem ? '✓ ' : '') + '按需自动抢占 (推荐)';
+      od1.className = 'btn-opt' + (onDem ? ' active-ok' : '');
+      od0.textContent = (!onDem ? '✓ ' : '') + '纯手动切换';
+      od0.className = 'btn-opt' + (!onDem ? ' active' : '');
+
+      const odBadge = document.getElementById('onDemandBadge');
+      if (!onDem) {
+        odBadge.style.color = 'var(--muted)';
+        odBadge.textContent = '已关闭（纯手动）';
+      } else if (debRem > 0) {
+        odBadge.style.color = 'var(--warn)';
+        odBadge.textContent = '⏱ 剩余 ' + debRem + ' 秒回切 Wi-Fi 7';
+      } else {
+        odBadge.style.color = 'var(--ok)';
+        odBadge.textContent = '已启用 (退页 ' + debSec + ' 秒)';
+      }
+
+      [10, 20, 30, 60].forEach((sec) => {
+        const el = document.getElementById('db' + sec);
+        if (!el) return;
+        el.textContent = (debSec === sec ? '✓ ' : '') + sec + ' 秒';
+        el.className = 'btn-opt' + (debSec === sec ? ' active' : '');
+      });
+
+      const sp = s.speed_profile || 'ultra';
+      const spMap = {
+        safe: { btn: '稳妥 12M', desc: 'OFDM 12Mbps (远距高稳)' },
+        balanced: { btn: '单流 117M', desc: 'VHT80 1x1 · MCS3 (117Mbps)' },
+        ultra: { btn: '原配 234M (推荐)', desc: '官方 VHT80 2x2 · MCS3 (234Mbps)' },
+        turbo: { btn: '超频 468M', desc: 'VHT80 2x2 · MCS5 (468Mbps)' }
+      };
+      ['safe', 'balanced', 'ultra', 'turbo'].forEach((k) => {
+        const el = document.getElementById('sp_' + k);
+        if (!el) return;
+        el.textContent = (sp === k ? '✓ ' : '') + spMap[k].btn;
+        el.className = 'btn-opt' + (sp === k ? (k === 'turbo' ? ' active-warn' : ' active-ok') : '');
+      });
+      const spBadge = document.getElementById('speedBadge');
+      if (spBadge && spMap[sp]) {
+        spBadge.textContent = spMap[sp].desc;
+      }
+
+      // Idle auto-off options
+      const mins = Number(s.auto_off_min || 0);
+      [0, 5, 10, 20].forEach((m) => {
+        const el = document.getElementById('ao' + m);
+        if (!el) return;
+        const base = m === 0 ? '不限时' : (m + ' 分钟');
+        el.textContent = (mins === m ? '✓ ' : '') + base;
+        el.className = 'btn-opt' + (mins === m ? ' active' : '');
+      });
+      const cdEl = document.getElementById('autoOffCountdown');
+      if (s.mode === 'airdrop' && mins > 0 && Number(s.auto_off_remain) > 0) {
+        const rem = Number(s.auto_off_remain);
+        cdEl.textContent = '⏱ 剩余 ' + Math.floor(rem / 60) + '分' + String(rem % 60).padStart(2, '0') + '秒兜底切回';
+      } else if (mins > 0) {
+        cdEl.textContent = '已启用 (' + mins + ' 分钟)';
+      } else {
+        cdEl.textContent = '未设限时兜底';
+      }
+
+      // Boot mode options
+      const isBootAir = s.boot_mode === 'airdrop';
+      document.getElementById('bootInfo').textContent =
+        '当前生效设置：' + (isBootAir ? '开机直进 AirDrop（重启后不连路由器）' : '开机保持日常 Wi-Fi 7（推荐）');
+      const bw = document.getElementById('bootWarn');
+      if (isBootAir) bw.classList.remove('hidden'); else bw.classList.add('hidden');
+
+      const bd = document.getElementById('bootDaily');
+      const ba = document.getElementById('bootAirdrop');
+      bd.textContent = (!isBootAir ? '✓ ' : '') + '开机保持日常 Wi-Fi 7 (推荐)';
+      bd.className = 'btn-opt' + (!isBootAir ? ' active' : '');
+      ba.textContent = (isBootAir ? '✓ ' : '') + '开机直进 AirDrop';
+      ba.className = 'btn-opt' + (isBootAir ? ' active-warn' : '');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    async function refresh() {
+      const r = await execCmd(CTL + ' status-json', 12000);
+      if (r.errno === 0 && r.stdout) {
+        try {
+          const line = r.stdout.trim().split('\n').pop();
+          const s = JSON.parse(line);
+          renderState(s);
+          return s;
+        } catch (e) {
+          document.getElementById('logBox').textContent = '状态解析异常: ' + r.stdout;
+        }
+      } else if (r.stderr) {
+        document.getElementById('logBox').textContent = '读取状态失败: ' + r.stderr;
+      }
+      return null;
+    }
+
+    async function manualRefresh() {
+      if (isBusy) return;
+      haptic();
+      const btn = document.getElementById('btnRefresh');
+      btn.innerHTML = '<span class="spin"></span> 正在刷新...';
+      setButtonsDisabled(true);
+      const s = await refresh();
+      setButtonsDisabled(false);
+      btn.textContent = '刷新实时状态';
+      if (s) {
+        const msg = '已刷新 (' + nowStr() + ')：当前为' + (s.mode === 'airdrop' ? ' AirDrop 互传模式' : '日常原厂 Wi-Fi 7 模式');
+        showToast(msg);
+        showFeedback('info', '🔄 ' + msg);
+        document.getElementById('logTime').textContent = nowStr();
+      }
+    }
+
+    async function runCtl(act) {
+      if (isBusy) return;
+      haptic();
+      const toAirdrop = act === 'airdrop-on';
+      const label = toAirdrop ? '开启 AirDrop 互传' : '恢复日常 Wi-Fi 7';
+      showToast('⏳ 正在' + label + '（约需 6~8 秒）...');
+
+      setButtonsDisabled(true);
+      const activeBtn = document.getElementById(toAirdrop ? 'btnAirdrop' : 'btnWifi');
+      activeBtn.innerHTML = '<span class="spin"></span> 正在切换中...';
+
+      const b = document.getElementById('modeBadge');
+      b.innerHTML = '<span class="spin"></span> 正在' + label + '...';
+      b.className = 'badge b-busy';
+
+      const pBox = document.getElementById('progressBox');
+      const pStep = document.getElementById('progStep');
+      const pTimer = document.getElementById('progTimer');
+      const pFill = document.getElementById('progFill');
+      pBox.classList.remove('hidden');
+      pStep.textContent = '[准备] 正在启动切换脚本...';
+      pFill.style.width = '12%';
+      showFeedback('warn', '⏳ 正在' + label + '，请勿关闭页面，耐心等待 6~8 秒...');
+
+      const logBox = document.getElementById('logBox');
+      logBox.textContent = '[' + nowStr() + '] 开始执行: ' + label + '\n';
+
+      const t0 = Date.now();
+      const tick = setInterval(() => {
+        pTimer.textContent = ((Date.now() - t0) / 1000).toFixed(1) + 's';
+      }, 100);
+
+      const r = await streamCtl(act, (line) => {
+        logBox.textContent += line + '\n';
+        logBox.scrollTop = logBox.scrollHeight;
+        if (line.indexOf('[1/4]') !== -1) { pStep.textContent = line; pFill.style.width = '28%'; }
+        else if (line.indexOf('[2/4]') !== -1) { pStep.textContent = line; pFill.style.width = '56%'; }
+        else if (line.indexOf('[3/4]') !== -1) { pStep.textContent = line; pFill.style.width = '82%'; }
+        else if (line.indexOf('[4/4]') !== -1) { pStep.textContent = line; pFill.style.width = '95%'; }
+      }, 48000);
+
+      clearInterval(tick);
+      const cost = ((Date.now() - t0) / 1000).toFixed(1);
+      pFill.style.width = '100%';
+      setTimeout(() => pBox.classList.add('hidden'), 600);
+
+      const s = await refresh();
+      setButtonsDisabled(false);
+      document.getElementById('logTime').textContent = nowStr() + ' (耗时 ' + cost + 's)';
+
+      const ok = r.errno === 0 && s && ((toAirdrop && s.mode === 'airdrop') || (!toAirdrop && s.mode === 'daily'));
+      if (ok) {
+        if (toAirdrop) {
+          const m = '✅ 已开启 AirDrop 互传（耗时 ' + cost + 's）！直接去相册点分享即可，期间系统 Wi-Fi 无法连路由器属正常现象。';
+          showFeedback('ok', m);
+          showToast('✅ AirDrop 已就绪！直接去相册分享');
+        } else {
+          const m = '✅ 已恢复日常原厂 Wi-Fi 7（耗时 ' + cost + 's），系统 Wi-Fi 正在自动回连已保存热点，分享按钮保持点亮！';
+          showFeedback('ok', m);
+          showToast('✅ 已恢复日常 Wi-Fi 7 上网');
+          setTimeout(() => { if (!isBusy) refresh(); }, 3500);
+        }
+      } else {
+        const detail = (r.stderr || r.stdout || ('errno=' + r.errno)).trim();
+        logBox.textContent += '\n[错误详情] ' + detail;
+        showFeedback('err', '❌ ' + label + ' 未完成（耗时 ' + cost + 's），请查看下方实时执行日志。');
+        showToast('❌ 切换失败，请查看日志');
+      }
+    }
+
+    async function setOnDemand(val) {
+      if (isBusy) return;
+      haptic();
+      setButtonsDisabled(true);
+      const r = await execCmd(CTL + ' set-on-demand ' + val, 18000);
+      await refresh();
+      setButtonsDisabled(false);
+      if (r.errno === 0) {
+        const txt = val === 1
+          ? '已启用「按需自动抢占」：分享按钮常驻点亮，进退互传页自动切换射频'
+          : '已切为「纯手动切换」：进退互传页不再自动切换驱动';
+        showFeedback('ok', '✅ [' + nowStr() + '] ' + txt);
+        showToast('✅ ' + (val === 1 ? '已开启按需自动抢占' : '已切为纯手动模式'));
+      } else {
+        showFeedback('err', '❌ 设置失败：' + (r.stderr || r.stdout));
+        showToast('❌ 设置失败');
+      }
+    }
+
+    async function setSpeed(prof) {
+      if (isBusy) return;
+      haptic();
+      setButtonsDisabled(true);
+      const r = await execCmd(CTL + ' set-speed-profile ' + prof, 10000);
+      await refresh();
+      setButtonsDisabled(false);
+      if (r.errno === 0) {
+        const names = { safe: '远距稳妥档 (OFDM 12M)', balanced: '单流省电档 (VHT80 1x1 · 117M)', ultra: '官方原配档 (VHT80 2x2 · 234M)', turbo: '近距超频档 (VHT80 2x2 · 468M)' };
+        const txt = '已切换传输速率档位为：' + (names[prof] || prof);
+        showFeedback('ok', '✅ [' + nowStr() + '] ' + txt);
+        showToast('✅ ' + (names[prof] || prof));
+      } else {
+        showFeedback('err', '❌ 设置速率档位失败：' + (r.stderr || r.stdout));
+        showToast('❌ 设置失败');
+      }
+    }
+
+    async function setDebounce(sec) {
+      if (isBusy) return;
+      haptic();
+      setButtonsDisabled(true);
+      const r = await execCmd(CTL + ' set-exit-debounce ' + sec, 10000);
+      await refresh();
+      setButtonsDisabled(false);
+      if (r.errno === 0) {
+        const txt = '已将退页自动恢复 Wi-Fi 延迟设为 ' + sec + ' 秒';
+        showFeedback('ok', '✅ [' + nowStr() + '] ' + txt);
+        showToast('✅ 退页防抖已设为 ' + sec + ' 秒');
+      } else {
+        showFeedback('err', '❌ 设置失败：' + (r.stderr || r.stdout));
+        showToast('❌ 设置失败');
+      }
+    }
+
+    async function setAutoOff(mins) {
+      if (isBusy) return;
+      haptic();
+      setButtonsDisabled(true);
+      const r = await execCmd(CTL + ' set-auto-off ' + mins, 10000);
+      await refresh();
+      setButtonsDisabled(false);
+      if (r.errno === 0) {
+        const txt = mins === 0
+          ? '已关闭手动模式限时兜底'
+          : ('已启用：AirDrop 空闲 ' + mins + ' 分钟后兜底恢复日常 Wi-Fi 7');
+        showFeedback('ok', '✅ [' + nowStr() + '] ' + txt);
+        showToast('✅ ' + txt);
+      } else {
+        showFeedback('err', '❌ 设置失败：' + (r.stderr || r.stdout));
+        showToast('❌ 设置失败');
+      }
+    }
+
+    async function setBoot(m) {
+      if (isBusy) return;
+      haptic();
+      setButtonsDisabled(true);
+      const r = await execCmd(CTL + ' set-boot-mode ' + m, 10000);
+      await refresh();
+      setButtonsDisabled(false);
+      if (r.errno === 0) {
+        const txt = m === 'airdrop'
+          ? '已设为「开机直进 AirDrop」（注意：重启后无法连路由器 Wi-Fi）'
+          : '已保存「开机保持日常 Wi-Fi 7（推荐）」';
+        showFeedback(m === 'airdrop' ? 'warn' : 'ok', (m === 'airdrop' ? '⚠️ [' : '✅ [') + nowStr() + '] ' + txt);
+        showToast('✅ ' + txt);
+      } else {
+        showFeedback('err', '❌ 保存开机策略失败：' + (r.stderr || r.stdout));
+        showToast('❌ 保存失败');
+      }
+    }
+
+    refresh();
+    setInterval(() => {
+      if (!isBusy && !document.hidden) refresh();
+    }, 3000);
+  </script>
+</body>
+</html>

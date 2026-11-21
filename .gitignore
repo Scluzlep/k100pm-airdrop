@@ -1,0 +1,12 @@
+dist/
+work/
+build/
+app/build/
+*.keystore
+*.p12
+*.jks
+*.apk
+*.zip
+__pycache__/
+*.pyc
+.DS_Store

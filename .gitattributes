@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.rule text eol=lf
+*.sepolicy text eol=lf
+*.prop text eol=lf
+*.sha256 text eol=lf
+module/config/* text eol=lf
+*.ko binary
+*.bin binary
+*.elf binary
+*.so binary
+module/xos/DomesticXOsComm binary
