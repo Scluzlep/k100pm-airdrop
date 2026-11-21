@@ -3,8 +3,9 @@
 面向 **REDMI K100 Pro Max（代号 `songyuan` / `M098FE`）** 的 Android 17 / HyperOS 4 原生小米互传 AirDrop（Wi-Fi Type-9 / XOS）KernelSU 模块适配与辅助兼容性工程。
 
 > **当前状态（请先阅读）**
+> - 自 **v3.2** 起默认开启 **`coldfw_enabled=1`、`on_demand=1`、`boot_mode=daily`**：刷入并**重启一次手机**后，开机自动就绪原生 AirDrop——**平时不用 AirDrop 时完全走原厂 Wi-Fi 7 满速上网**，打开系统分享「与 Apple 设备互传」时自动切入 Type-9 硬件直通，退出 20 秒自动恢复 Wi-Fi 7 并回连热点（无需手动开关）。
 > - 已完成 `songyuan`（`OS4.0.8.0.XGNCNXM` / SDK 37 / 内核 `6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k`）离线 ABI/KMI/KCFI 核对、SELinux 策略补齐、实机只读排查，以及 GitHub Actions 自动打包与签名流水线。
-> - **阶段 3（热切加载 `qca_cld3_peach_v2_type9.ko` 与 iPhone 双向实传）尚待有线 USB ADB 实机最终验收。** 初次刷入默认 `coldfw_enabled=0`、`on_demand=0`、`boot_mode=daily`，不会擅自替换日常 Wi-Fi 驱动。
+> - **首次安装提示**：安装模块后必须**重启一次**，芯片才会通过 `post-fs-data.sh` 冷启动加载 `c1-00044` 固件（否则 `ctl.sh` 会提示当前固件仍为原厂 `121647.68.168475.4`）。阶段 3 实际切入 Type-9 与 iPhone 双向传输仍建议在有线 USB ADB 护航下首测验收。
 
 ---
 
@@ -39,28 +40,23 @@
 
 ---
 
-## 安装与分阶段实测步骤
+## 安装与日常使用（v3.2 开机默认按需就绪）
 
-> **安全警示**：**禁止在无线 ADB 下执行阶段 3**（切入 Type-9 会切断日常 Wi-Fi 导致无线调试失联）。请务必插上有线 USB ADB 后测试阶段 3。
+> **安全警示**：**首次实测切换 Type-9 建议连接有线 USB ADB**（切入单射频独占模式时日常 Wi-Fi 会暂时断开，无线 ADB 会掉线）。
 
-1. **阶段 1（安装后首次重启 · 只测原厂与 XOS 服务）**
-   在 KernelSU / SukiSU 管理器刷入 `HyperOS_AirDrop_songyuan_PT-*.zip` 并重启，然后运行只读诊断：
+1. **刷入并重启一次（自动启用按需 AirDrop，不影响日常 Wi-Fi 7）**
+   在 KernelSU / SukiSU 管理器刷入 `HyperOS_AirDrop_songyuan_PT-*.zip` 并**重启一次手机**：
+   - `post-fs-data.sh` 自动通过 `boot_guard` + OTA 守卫校验真实 `/proc/version` 与驱动 `build-id` 后，将芯片固件预加载为兼容 Type-9 的 `c1-00044`；
+   - `service.sh` 启动 `DomesticXOsComm`（`xos-shim.so`），并在保持原厂 `qca_cld3_peach_v2.ko` Wi-Fi 7 满速在线的同时挂载 `houji_wonder_bridge.ko` 与 `wonder_xos_keep.ko`（`tx_drop=1`）；
+   - 打开相册/文件管理分享点「与 Apple 设备互传」即自动切入 Type-9 传输，退出 20 秒自动切回原厂 Wi-Fi 7 并回连热点，全程无需手动点击切换。
+
+2. **开机后只读核对状态（可选）**
    ```sh
    su -c 'sh /data/adb/modules/hyperos_airdrop_pt/probe.sh'
    ```
-   确认原厂 Wi-Fi 在线、`proc_version_sha256` 匹配、XOS Binder 服务正常注册、无关键 SELinux `avc: denied`。
+   确认 `FW Version is` 包含 `c1-00044`、`qca_cld3_peach_v2`/`houji_wonder_bridge`/`wonder` 均在 `/proc/modules` 中，且 `com.domestic.xoscomm.IDomesticXOsComm/default` 返回 `found`。
 
-2. **阶段 2（开启替代固件预加载并重启）**
-   ```sh
-   su
-   M=/data/adb/modules/hyperos_airdrop_pt
-   echo 1 > "$M/config/coldfw_enabled"
-   echo 0 > "$M/config/on_demand"
-   reboot
-   ```
-   重启后再次运行 `probe.sh`，确认 `FW Version is` 包含 `c1-00044`。如有异常，通过 ADB 将 `coldfw_enabled` 写回 `0` 后重启即可恢复。
-
-3. **阶段 3（USB 有线护航下手动热切换 Type-9）**
+3. **手动强制验证切换 / 回滚（需连接有线 USB ADB）**
    ```sh
    su
    M=/data/adb/modules/hyperos_airdrop_pt

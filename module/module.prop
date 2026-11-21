@@ -1,6 +1,6 @@
 id=hyperos_airdrop_pt
 name=HyperOS AirDrop 隔空投送 (songyuan)
-version=v2.2-songyuan-v3.1-staged
-versionCode=204
-author=DSH (original), songyuan v3.1 adaptation
-description=[分阶段测试 v3.1] 真实内核与驱动build-id OTA守卫 + ksud双路径兼容 + 自动回滚保护 + Android 17 SELinux规则
+version=v3.2-songyuan
+versionCode=320
+author=DSH (original), songyuan adaptation
+description=[日常 Wi-Fi 7 + 按需原生 AirDrop] 开机自动就绪 · 不用不影响 Wi-Fi 7 · 进分享页自动切 Type-9 / 退页自动恢复

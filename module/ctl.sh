@@ -1,4 +1,6 @@
 #!/system/bin/sh
+PATH="/data/adb/ksu/bin:/system/bin:/vendor/bin:$PATH"
+export PATH
 set -eu
 
 MODDIR="${HYPEROS_AIRDROP_MODDIR:-/data/adb/modules/hyperos_airdrop_pt}"
@@ -476,8 +478,14 @@ mount_daily_entry() {
     grep -q "^wonder " /proc/modules && rmmod wonder 2>/dev/null || true
     rmmod houji_wonder_bridge 2>/dev/null || true
   fi
-  grep -q "^houji_wonder_bridge " /proc/modules || insmod "$BRIDGE"
-  grep -q "^wonder " /proc/modules || insmod "$WONDER" synthetic_provider=1 tx_drop=1 keep_vendor=1 allow_wide_phy="$wphy"
+  grep -q "^houji_wonder_bridge " /proc/modules || safe_insmod "$BRIDGE" || {
+    echo "WARN: mount_daily_entry failed loading houji_wonder_bridge.ko" >&2
+    return 1
+  }
+  grep -q "^wonder " /proc/modules || safe_insmod "$WONDER" synthetic_provider=1 tx_drop=1 keep_vendor=1 allow_wide_phy="$wphy" || {
+    echo "WARN: mount_daily_entry failed loading wonder_xos_keep.ko" >&2
+    return 1
+  }
   [ -f "$WPARM/tx_drop" ] && echo 1 > "$WPARM/tx_drop" 2>/dev/null || true
   [ -f "$WPARM/allow_wide_phy" ] && echo "$wphy" > "$WPARM/allow_wide_phy" 2>/dev/null || true
   setup_xos_service "normal"
@@ -739,7 +747,7 @@ boot_init() {
   else
     if [ "$(get_on_demand)" = "1" ]; then
       acquire_lock 15
-      mount_daily_entry
+      mount_daily_entry || echo "WARN: boot-init mount_daily_entry exited non-zero" >&2
     fi
     update_daily_prop_desc
   fi

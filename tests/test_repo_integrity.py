@@ -39,6 +39,12 @@ class RepoIntegrityTests(unittest.TestCase):
             actual = hashlib.sha256(target.read_bytes()).hexdigest()
             self.assertEqual(actual, expected, f"Checksum mismatch: {rel}")
 
+    def test_default_boot_on_demand_configs(self) -> None:
+        self.assertEqual((MODULE_DIR / "config" / "coldfw_enabled").read_text(encoding="utf-8").strip(), "1")
+        self.assertEqual((MODULE_DIR / "config" / "on_demand").read_text(encoding="utf-8").strip(), "1")
+        self.assertEqual((MODULE_DIR / "config" / "boot_mode").read_text(encoding="utf-8").strip(), "daily")
+        self.assertEqual((MODULE_DIR / "config" / "force_insmod").read_text(encoding="utf-8").strip(), "0")
+
     def test_sepolicy_files_identical_and_contain_android17_rules(self) -> None:
         root_rule = (MODULE_DIR / "sepolicy.rule").read_text(encoding="utf-8")
         xos_rule = (MODULE_DIR / "xos" / "xos.sepolicy").read_text(encoding="utf-8")
