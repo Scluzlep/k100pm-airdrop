@@ -2,8 +2,8 @@
 
 面向 **REDMI K100 Pro Max（代号 `songyuan` / `M098FE`）** 的 Android 17 / HyperOS 4 原生小米互传 AirDrop（Wi-Fi Type-9 / XOS）KernelSU 模块适配与辅助兼容性工程。
 
-> **当前状态（实机已验证）**
-> - **v3.2** 已在 `songyuan`（`OS4.0.8.0.XGNCNXM` / Android 17 / SDK 37 / 内核 `6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k`）实机验证通过。
+> **当前状态**
+> - **v3.3（面向 `OS4.0.9.0.XGNCNXM`，兼容 `OS4.0.8.0.XGNCNXM`）**：已基于 `OS4.0.9.0.XGNCNXM` 官方全量包完成内核 `/proc/version`、`qca_cld3_peach_v2.ko` `vermagic` / `__versions` CRC / KCFI、`modem` 固件与 `vendor` 冲突离线核验（ABI 100% 兼容，待实机运行态验证）；**`v3.2.0` Release 对应 `OS4.0.8.0.XGNCNXM` 实机已验证通过**。
 > - 默认开启 **`coldfw_enabled=1`、`on_demand=1`、`boot_mode=daily`**：刷入并**重启一次手机**后开箱即用——**平时不用 AirDrop 时完全走原厂 Wi-Fi 7 满速上网**，打开系统分享「与 Apple 设备互传」时自动切入 Type-9 硬件直通，退出 20 秒自动恢复 Wi-Fi 7 并回连热点，全程无需手动开关。
 > - **首次安装提示**：安装模块后必须**重启一次**，芯片才会通过 `post-fs-data.sh` 冷启动加载 `c1-00044` 固件（否则 `ctl.sh` 会提示当前固件仍为原厂 `121647.68.168475.4`）。
 
@@ -11,14 +11,14 @@
 
 ## 实机锁定基线
 
-| 项目 | 已核实实机值 |
+| 项目 | 已核实基线值 |
 |---|---|
 | 设备 / 型号 | `songyuan` / `M098FE` |
 | SoC / 无线芯片 | QTI SM8850 (`canoe`) / Peach v2 (`0x17cb:0x110e`) |
-| 系统版本 | `OS4.0.8.0.XGNCNXM`（Android 17 / SDK 37） |
+| 系统版本 | `OS4.0.9.0.XGNCNXM`（离线全量包 ABI/KCFI 核验） / `OS4.0.8.0.XGNCNXM`（实机验证，Android 17 / SDK 37） |
 | 真实内核（`/proc/version`） | `Linux version 6.12.69-android16-6-g0a1dc0413ec7-ab16271006-4k`（SHA-256: `79e06b9a85ff3c22e47bcb2ba4e1c8d9a1428332d87cf13550aaec1f4bcd6320`） |
-| 原厂驱动 | `/vendor_dlkm/lib/modules/qca_cld3_peach_v2.ko`（SHA-256: `b6304f5585840f93361114066baadd34708e18e7a611a5fbab27f4e29190ba7c`） |
-| 已加载驱动 `.note.gnu.build-id` | `abe3fb73302dd66b870d9bfa7921e4a92f5045ce708538d29509f94e2fef3cb7` |
+| 原厂驱动（`4.0.9.0`） | `/vendor_dlkm/lib/modules/qca_cld3_peach_v2.ko`（`44b40e29a782df2c9b51b227065dc9fbf7f4eacd2f6e6d34f134af1b1daa21ac` / `.note.gnu.build-id`: `66f585cdba85f2dde5fc1bc485be5b98cfb20c476e5bc3b2d3a93d20be40a668`） |
+| 原厂驱动（`4.0.8.0`） | `/vendor_dlkm/lib/modules/qca_cld3_peach_v2.ko`（`b6304f5585840f93361114066baadd34708e18e7a611a5fbab27f4e29190ba7c` / `.note.gnu.build-id`: `abe3fb73302dd66b870d9bfa7921e4a92f5045ce708538d29509f94e2fef3cb7`） |
 | 小米互传 (`com.miui.mishare.connectivity`) | `5.5.0_20261029_1004` (`50500`, SHA-256: `2af77172c368557f85df2286c955a9122de05210e9ccd340de2bf4d75c9209f8`) |
 | 内核模块标志（`/proc/config.gz`） | `CONFIG_MODVERSIONS=y`, `CONFIG_CFI_CLANG=y`, `CONFIG_MODULE_SIG=y`, `CONFIG_MODULE_SIG_PROTECT=y` |
 

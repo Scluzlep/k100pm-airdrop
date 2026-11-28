@@ -62,6 +62,8 @@ class RepoIntegrityTests(unittest.TestCase):
         ctl = (MODULE_DIR / "ctl.sh").read_text(encoding="utf-8")
         for needle in (
             "79e06b9a85ff3c22e47bcb2ba4e1c8d9a1428332d87cf13550aaec1f4bcd6320",
+            "44b40e29a782df2c9b51b227065dc9fbf7f4eacd2f6e6d34f134af1b1daa21ac",
+            "66f585cdba85f2dde5fc1bc485be5b98cfb20c476e5bc3b2d3a93d20be40a668",
             "b6304f5585840f93361114066baadd34708e18e7a611a5fbab27f4e29190ba7c",
             "abe3fb73302dd66b870d9bfa7921e4a92f5045ce708538d29509f94e2fef3cb7",
         ):

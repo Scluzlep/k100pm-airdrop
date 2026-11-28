@@ -2,8 +2,9 @@
 SKIPUNZIP=0
 
 ui_print "=========================================="
-ui_print "  HyperOS AirDrop PT (songyuan v3.2)"
+ui_print "  HyperOS AirDrop PT (songyuan v3.3 · OS4.0.9.0)"
 ui_print "  适用机型: songyuan (Android 17 / 6.12.69)"
+ui_print "  支持基线: OS4.0.9.0.XGNCNXM / OS4.0.8.0.XGNCNXM"
 ui_print "  默认模式: 日常 Wi-Fi 7 + 按需自动 AirDrop"
 ui_print "=========================================="
 
@@ -18,9 +19,10 @@ OSVER="$(getprop ro.build.version.incremental 2>/dev/null || true)"
 ui_print "- 设备: $DEV, SDK: $SDK, 系统: $OSVER"
 [ "$DEV" = "songyuan" ] || abort "! 设备不匹配: 需要 songyuan，当前 $DEV"
 [ "$SDK" = "37" ] || abort "! Android SDK 不匹配: 需要 37，当前 $SDK"
-if [ "$OSVER" != "OS4.0.8.0.XGNCNXM" ]; then
-  ui_print "! 警告: 当前系统版本为 $OSVER（基线为 OS4.0.8.0.XGNCNXM），请先检查 ABI 后再测试"
-fi
+case "$OSVER" in
+  OS4.0.9.0.XGNCNXM|OS4.0.8.0.XGNCNXM) ;;
+  *) ui_print "! 警告: 当前系统版本为 $OSVER（基线为 OS4.0.9.0.XGNCNXM / OS4.0.8.0.XGNCNXM），请先检查 ABI 后再测试" ;;
+esac
 
 KREL="$(uname -r 2>/dev/null || true)"
 ui_print "- 当前内核(uname -r): $KREL"
@@ -54,21 +56,35 @@ if [ ! -f "$STOCK_KO" ]; then
   abort "! 未找到原厂 $STOCK_KO"
 fi
 
-STOCK_SHA="b6304f5585840f93361114066baadd34708e18e7a611a5fbab27f4e29190ba7c"
+STOCK_SHA_4090="44b40e29a782df2c9b51b227065dc9fbf7f4eacd2f6e6d34f134af1b1daa21ac"
+EXPECTED_BID_SHA_4090="66f585cdba85f2dde5fc1bc485be5b98cfb20c476e5bc3b2d3a93d20be40a668"
+STOCK_SHA_4080="b6304f5585840f93361114066baadd34708e18e7a611a5fbab27f4e29190ba7c"
+EXPECTED_BID_SHA_4080="abe3fb73302dd66b870d9bfa7921e4a92f5045ce708538d29509f94e2fef3cb7"
 ACTUAL_SHA="$(file_sha256 "$STOCK_KO")"
-if [ "$ACTUAL_SHA" = "$STOCK_SHA" ]; then
-  ui_print "- songyuan 原厂 PEACH_V2 驱动 SHA256 精确匹配"
-else
-  ui_print "! 警告: 原厂 PEACH_V2 驱动 SHA256 已变化 ($ACTUAL_SHA != $STOCK_SHA)"
-  ui_print "  请备份该 .ko 并用 tools/check_ko_abi.py 核对 KMI/KCFI"
-fi
+EXPECTED_BID_SHA=""
+MATCHED_ROM=""
+case "$ACTUAL_SHA" in
+  "$STOCK_SHA_4090")
+    EXPECTED_BID_SHA="$EXPECTED_BID_SHA_4090"
+    MATCHED_ROM="OS4.0.9.0.XGNCNXM"
+    ui_print "- songyuan OS4.0.9.0 原厂 PEACH_V2 驱动 SHA256 精确匹配"
+    ;;
+  "$STOCK_SHA_4080")
+    EXPECTED_BID_SHA="$EXPECTED_BID_SHA_4080"
+    MATCHED_ROM="OS4.0.8.0.XGNCNXM"
+    ui_print "- songyuan OS4.0.8.0 原厂 PEACH_V2 驱动 SHA256 精确匹配"
+    ;;
+  *)
+    ui_print "! 警告: 原厂 PEACH_V2 驱动 SHA256 已变化 ($ACTUAL_SHA)"
+    ui_print "  请备份该 .ko 并用 tools/check_ko_abi.py 核对 KMI/KCFI"
+    ;;
+esac
 
 BUILD_ID_FILE="/sys/module/qca_cld3_peach_v2/notes/.note.gnu.build-id"
-EXPECTED_BID_SHA="abe3fb73302dd66b870d9bfa7921e4a92f5045ce708538d29509f94e2fef3cb7"
-if [ -r "$BUILD_ID_FILE" ] && [ ! -e /sys/module/qca_cld3_peach_v2/parameters/pt_activate ]; then
+if [ -r "$BUILD_ID_FILE" ] && [ ! -e /sys/module/qca_cld3_peach_v2/parameters/pt_activate ] && [ -n "$EXPECTED_BID_SHA" ]; then
   ACTUAL_BID_SHA="$(file_sha256 "$BUILD_ID_FILE")"
   if [ "$ACTUAL_BID_SHA" = "$EXPECTED_BID_SHA" ]; then
-    ui_print "- 已加载原厂驱动 .note.gnu.build-id 精确匹配"
+    ui_print "- 已加载原厂驱动 .note.gnu.build-id 精确匹配 ($MATCHED_ROM)"
   else
     ui_print "! 警告: 已加载驱动 build-id 不匹配 ($ACTUAL_BID_SHA != $EXPECTED_BID_SHA)"
   fi
@@ -113,13 +129,19 @@ done
 chmod 0755 "$ST" "$FW" "$FW/peach"
 chmod 0644 "$FW/peach/"*
 chcon u:object_r:firmware_file:s0 "$FW/peach/"* 2>/dev/null || true
+HAD_OTA_GUARD=0
+[ -e "$ST/ota_guard.log" ] && HAD_OTA_GUARD=1
 printf 'ok\n' > "$ST/boot_guard"
 printf 'done\n' > "$ST/state"
 rm -f "$ST/ota_guard.log"
-if [ "$ACTUAL_PROC_VER_SHA" = "$EXPECTED_PROC_VER_SHA" ] && [ "$ACTUAL_SHA" = "$STOCK_SHA" ]; then
+if [ "$ACTUAL_PROC_VER_SHA" = "$EXPECTED_PROC_VER_SHA" ] && [ -n "$EXPECTED_BID_SHA" ]; then
   if [ -e "$OLDMOD/disable" ] || [ -e "$MODPATH/disable" ]; then
     rm -f "$OLDMOD/disable" "$MODPATH/disable"
-    ui_print "- 已清除旧版遗留的 disable 标记"
+    ui_print "- 已清除旧版遗留的 disable 标记 ($MATCHED_ROM)"
+  fi
+  if [ "$HAD_OTA_GUARD" = "1" ]; then
+    printf '1\n' > "$MODPATH/config/coldfw_enabled"
+    ui_print "- 已从旧版 OTA 守卫自停状态自动恢复 coldfw_enabled=1"
   fi
 fi
 

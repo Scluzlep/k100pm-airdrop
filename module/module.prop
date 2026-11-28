@@ -1,6 +1,6 @@
 id=hyperos_airdrop_pt
 name=HyperOS AirDrop 隔空投送 (songyuan)
-version=v3.2-songyuan
-versionCode=320
+version=v3.3-songyuan
+versionCode=330
 author=DSH (original), songyuan adaptation
-description=[日常 Wi-Fi 7 + 按需原生 AirDrop] 开机自动就绪 · 不用不影响 Wi-Fi 7 · 进分享页自动切 Type-9 / 退页自动恢复
+description=[OS4.0.9.0 / 兼容 4.0.8.0] 日常 Wi-Fi 7 + 按需原生 AirDrop · 开机自动就绪 · 不用不影响 Wi-Fi 7 · 进分享页自动切 Type-9 / 退页自动恢复
